@@ -45,8 +45,56 @@ def test_regex_like_and_quotes():
 
 def test_cli_missing_file(capsys):
     assert main(["/no/such/file.txt"]) == 1
-    assert "error" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert "no such file" in err and "Traceback" not in err
 
 def test_cli_bad_encoding(tmp_path, capsys):
     p = tmp_path / "x.txt"; p.write_bytes(b"\xff\xfe\xfa bad")
     assert main([str(p)]) == 1
+
+# --- regression tests for the 0.2.0 hardening pass ---
+
+def test_bom_is_stripped():
+    assert clean("\ufeffبِسْمِ الله") == "بسم الله"
+    assert clean("a\ufeffb") == "a b"
+
+def test_cli_bom_file(tmp_path, capsys):
+    p = tmp_path / "bom.txt"
+    p.write_bytes(b"\xef\xbb\xbf" + "بِسْمِ الله".encode("utf-8"))
+    assert main([str(p)]) == 0
+    out = capsys.readouterr().out
+    assert out == "بسم الله\n" and not out.startswith("\ufeff")
+
+def test_cli_directory_is_clean(tmp_path, capsys):
+    assert main([str(tmp_path)]) == 1
+    err = capsys.readouterr().err
+    assert "is a directory" in err and "Traceback" not in err
+
+def test_cli_bad_encoding_message(tmp_path, capsys):
+    p = tmp_path / "x.txt"; p.write_bytes(b"\xff\xfe\xfa bad")
+    assert main([str(p)]) == 1
+    err = capsys.readouterr().err
+    assert "UTF-8" in err and "Traceback" not in err
+
+class _FakeStdin:
+    def __init__(self, data): self.buffer = __import__("io").BytesIO(data)
+
+def test_cli_stdin_bytes(monkeypatch, capsys):
+    monkeypatch.setattr("sys.stdin", _FakeStdin("أَهْلاً ١٢".encode("utf-8")))
+    assert main([]) == 0
+    assert capsys.readouterr().out == "اهلا 12\n"
+
+def test_cli_stdin_bad_utf8(monkeypatch, capsys):
+    monkeypatch.setattr("sys.stdin", _FakeStdin(b"\xff\xfe"))
+    assert main([]) == 1
+    assert "UTF-8" in capsys.readouterr().err
+
+def test_cli_stdin_text_stream(monkeypatch, capsys):
+    monkeypatch.setattr("sys.stdin", __import__("io").StringIO("مــرحبا"))
+    assert main([]) == 0
+    assert capsys.readouterr().out == "مرحبا\n"
+
+def test_cli_keep_digits_and_ta(tmp_path, capsys):
+    p = tmp_path / "t.txt"; p.write_text("مدرسة ١٢", encoding="utf-8")
+    assert main([str(p), "--keep-digits", "--ta-marbuta"]) == 0
+    assert capsys.readouterr().out == "مدرسه ١٢\n"
