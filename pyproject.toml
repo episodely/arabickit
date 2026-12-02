@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "arabickit"
-version = "0.1.0"
+version = "0.2.0"
 description = "Arabic text cleanup: tashkeel, letter variants, digits."
 readme = "README.md"
 license = { text = "MIT" }
