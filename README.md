@@ -34,7 +34,7 @@ Or copy `arabickit.py` into your project, it has no dependencies.
 | `normalize_punct` | ، ؛ ؟ -> , ; ? |
 | `clean` | the usual combination in one call |
 
-Normalization is lossy by design (good for matching, not for display). Keep the original text if you need to show it.
+Normalization is lossy by design (good for matching, not for display). Keep the original text if you need to show it. The CLI reads files and stdin as UTF-8, strips a BOM if present, and reports a missing file, a directory or non-UTF-8 input as one line on stderr with exit code 1, never a traceback.
 
 ```
 python -m pytest
